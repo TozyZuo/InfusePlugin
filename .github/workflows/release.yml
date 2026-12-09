@@ -1,0 +1,19 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./build.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" dist/*.deb dist/*.dylib --verify-tag --title "InfusePlugin ${TAG#v}" --notes "动态刷新蓝光 ISO 的音轨和字幕列表。包含 rootless DEB 和 LiveContainer 动态库。已实测 Infuse 8.2.4 的越狱安装，LiveContainer 尚未实机验证。"
