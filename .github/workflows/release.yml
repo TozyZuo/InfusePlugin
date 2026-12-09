@@ -3,22 +3,43 @@ on:
   push:
     tags: ['v*']
     branches: [main]
-    paths: ['.github/workflows/release.yml']
-  workflow_dispatch:
+    paths: ['.github/release-notes/*.md', '.github/workflows/release.yml']
 
 permissions:
   contents: write
 
 jobs:
   release:
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0' }}
       - run: ./build.sh
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0' }}
-        run: gh release create "$TAG" dist/*.deb dist/*.dylib --verify-tag --title "InfusePlugin ${TAG#v}" --notes "动态刷新蓝光 ISO 的音轨和字幕列表。包含 rootless DEB 和 LiveContainer 动态库。已实测 Infuse 8.2.4 的越狱安装，LiveContainer 尚未实机验证。"
+          TAG: ${{ github.ref_name }}
+        run: |
+          notes=".github/release-notes/$TAG.md"
+          if [ -f "$notes" ]; then
+            notes_args=(--notes-file "$notes")
+          else
+            notes_args=(--generate-notes)
+          fi
+          gh release create "$TAG" dist/*.deb dist/*.dylib --verify-tag --title "InfusePlugin ${TAG#v}" "${notes_args[@]}"
+  update-notes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update published release descriptions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for notes in .github/release-notes/*.md; do
+            [ -f "$notes" ] || continue
+            tag="$(basename "$notes" .md)"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              gh release edit "$tag" --notes-file "$notes"
+            fi
+          done

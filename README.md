@@ -1,16 +1,40 @@
 # InfusePlugin
 
-Infuse 蓝光 ISO 播放插件。播放过程中遇到尚未登记的音轨或字幕流时，调用 Infuse 的轨道构建方法更新列表。保留默认探测大小和原盘文件。
+为 Infuse 修复部分蓝光 ISO 播放时缺少音轨和字幕的问题。
 
-已在 iPhone 14 Pro Max、iOS 17、Infuse 8.2.4 上实测。测试盘从片头进入正片后可以切换国语、启用 PGS 字幕并跳转播放。插件使用 Infuse 的内部方法，其他版本的兼容性需要实测。
+当正片片段出现片头未包含的音轨或字幕时，插件会更新播放菜单，让新增轨道可以选择。插件不修改 ISO，也不提高默认探测上限。
+
+## 兼容性
+
+| 安装方式 | 测试结果 |
+| --- | --- |
+| Rootless 越狱（Dopamine） | 已通过 |
+| LiveContainer | 已通过 |
+
+已验证 Infuse 8.2.4 可以在进入正片后切换国语音轨、显示 PGS 字幕，并在跳转后继续播放。插件使用 Infuse 的内部方法，其他 Infuse 版本尚未验证。
 
 ## 安装
 
-- **Dopamine rootless**：安装 `com.tozy.infuseplugin_1.0_iphoneos-arm64.deb`。如果安装过开发测试版 Infuse Track Diagnostics，先卸载测试版，再安装正式版。完全退出并重新打开 Infuse。
-- **LiveContainer**：将 `InfusePlugin.dylib` 导入 Infuse 对应的 Tweak Folder，启用该文件夹后重启 Infuse。插件识别原始 Bundle ID `com.firecore.infuse`。此加载方式尚未实机验证。
+从 [GitHub Releases](https://github.com/TozyZuo/InfusePlugin/releases/latest) 下载对应文件。
 
-版本发布包含 DEB 和独立动态库。越狱源为 <https://tozyzuo.github.io/cydia/>。
+### Rootless 越狱
 
-## 构建
+1. 安装 `com.tozy.infuseplugin_*_iphoneos-arm64.deb`，或在包管理器添加 [越狱源](https://tozyzuo.github.io/cydia/) 后搜索 **Infuse Plugin**。
+2. 完全退出并重新打开 Infuse。
 
-在装有 Xcode 和 iPhoneOS SDK 的 Mac 运行 `./build.sh`，产物位于 `dist/`。插件诊断日志位于 Infuse 容器临时目录中的 `InfusePlugin.log`。
+如果已安装旧的 **Infuse Track Diagnostics** 测试版，请先卸载。
+
+### LiveContainer
+
+1. 将 `InfusePlugin.dylib` 导入 Infuse 的 **Tweak Folder** 并启用。
+2. 重新启动 Infuse。插件识别的 Bundle ID 为 `com.firecore.infuse`。
+
+## 从源码构建
+
+需要 Xcode 和 iPhoneOS SDK。
+
+```sh
+./build.sh
+```
+
+DEB 和动态库会输出到 `dist/`。排查加载或轨道识别问题时，可以查看 Infuse 容器临时目录下的 `InfusePlugin.log`。
